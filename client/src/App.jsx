@@ -7,10 +7,16 @@ import Ranking from './pages/Ranking.jsx';
 import Profile from './pages/Profile.jsx';
 import Settings from './pages/Settings.jsx';
 import ProfileMenu from './components/ProfileMenu.jsx';
+import NotMemberDialog from './components/NotMemberDialog.jsx';
 
 export default function App() {
   const { user, loading } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const closeNotMember = () =>
+    setParams((p) => {
+      p.delete('login');
+      return p;
+    }, { replace: true });
 
   return (
     <>
@@ -31,6 +37,7 @@ export default function App() {
         </div>
       </header>
       <main className="container main">
+        {params.get('login') === 'notmember' && <NotMemberDialog onClose={closeNotMember} />}
         {params.get('login') === 'failed' && <p className="error banner">로그인에 실패했어요. 다시 시도해주세요.</p>}
         <Routes>
           <Route path="/" element={<ProblemList />} />

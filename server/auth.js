@@ -10,6 +10,9 @@ const {
   NODE_ENV,
 } = process.env;
 
+// 이 디스코드 서버에 가입한 사람만 로그인할 수 있다. (빈 문자열이어도 기본값 사용)
+const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || '1345059858646569050';
+
 const DISCORD_API = 'https://discord.com/api';
 export const discordEnabled = Boolean(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET);
 // 디스코드 앱 없이 로컬에서 테스트할 때만 쓰는 로그인. 운영 환경에서는 절대 켜지지 않는다.
@@ -61,7 +64,7 @@ authRouter.get('/discord', (req, res) => {
     client_id: DISCORD_CLIENT_ID,
     response_type: 'code',
     redirect_uri: DISCORD_REDIRECT_URI,
-    scope: 'identify',
+    scope: 'identify guilds',
     state,
     prompt: 'none',
   });
@@ -94,6 +97,14 @@ authRouter.get('/discord/callback', async (req, res) => {
     });
     if (!meRes.ok) throw new Error(`fetch user failed: ${meRes.status}`);
     const du = await meRes.json();
+
+    // 서버 가입 여부 확인: 가입하지 않았으면 로그인시키지 않는다.
+    const guildsRes = await fetch(`${DISCORD_API}/users/@me/guilds`, {
+      headers: { Authorization: `Bearer ${access_token}` },
+    });
+    if (!guildsRes.ok) throw new Error(`fetch guilds failed: ${guildsRes.status}`);
+    const guilds = await guildsRes.json();
+    if (!guilds.some((g) => g.id === DISCORD_GUILD_ID)) return res.redirect('/?login=notmember');
 
     const user = await upsertUser({
       id: du.id,
